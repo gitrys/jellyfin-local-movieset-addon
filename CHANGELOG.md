@@ -3,7 +3,7 @@
 All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [1.0.39.0] - 2026-12-10
 ### Fixed
 - **Sync history is read once at startup.** It was loaded twice (when the plugin service was created and again when it started), which logged "restored sync history" twice; the first read could also fall back to a folder in the user's home directory if the plugin was not loaded yet.
 
