@@ -155,7 +155,8 @@ public class LocalMovieSetManager : IHostedService, IDisposable
             Timeout.Infinite,
             Timeout.Infinite);
 
-        LoadSyncHistory();
+        // The sync history is loaded in StartAsync, once the plugin (and with it the
+        // history file path) is available; loading here as well read the file twice.
     }
 
     /// <summary>
@@ -195,6 +196,8 @@ public class LocalMovieSetManager : IHostedService, IDisposable
     /// <inheritdoc />
     public Task StartAsync(CancellationToken cancellationToken)
     {
+        // Hosted services start after all plugins are constructed, so Plugin.Instance
+        // is set here and the history comes from the plugin's configuration folder.
         LoadSyncHistory();
         _libraryManager.ItemAdded += OnLibraryItemAdded;
         _libraryManager.ItemUpdated += OnLibraryItemUpdated;

@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+### Fixed
+- **Sync history is read once at startup.** It was loaded twice (when the plugin service was created and again when it started), which logged "restored sync history" twice; the first read could also fall back to a folder in the user's home directory if the plugin was not loaded yet.
+
 ## [1.0.38.0] - 2026-11-24
 ### Added
 - **Theme videos from the set folder:** `theme.mp4` (also `.mkv`, `.webm`, `.m4v`, `.mov`) or `{Folder}-theme.ext` / `{Folder}.theme.ext` is copied into the collection's `backdrops` folder, where Jellyfin plays it as the collection backdrop (enable *Theme videos* in the display settings). The setup guide warns when that setting is off in the current browser, and the validator reports found theme videos.
