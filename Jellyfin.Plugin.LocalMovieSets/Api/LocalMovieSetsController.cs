@@ -183,7 +183,8 @@ public class LocalMovieSetsController : ControllerBase
     /// <summary>
     /// Checks whether Jellyfin groups movies into collections in movie-library lists.
     /// </summary>
-    /// <returns>A conflict when the display setting is off.</returns>
+    /// <remarks>The setting is optional: the sync works either way. The configuration page shows a neutral note when it is off.</remarks>
+    /// <returns><c>HasConflict</c> when the display setting is off.</returns>
     [HttpGet("CheckGrouping")]
     public ActionResult<GroupingCheckResult> CheckGrouping()
     {
@@ -780,7 +781,7 @@ public class PathValidationResult
 public class GroupingCheckResult
 {
     /// <summary>
-    /// Gets or sets a value indicating whether movies are shown individually in movie lists.
+    /// Gets or sets a value indicating whether movies are shown individually in movie lists (informational only; the plugin does not need grouping).
     /// </summary>
     public bool HasConflict { get; set; }
 
