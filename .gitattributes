@@ -1,0 +1,2 @@
+# Git hooks are POSIX shell scripts: CRLF would break them on Windows.
+.githooks/* text eol=lf

@@ -1,0 +1,46 @@
+#!/bin/sh
+# LocalMovieSets pre-commit: build (= type check) and the tests related to the staged change.
+# The full suite runs in GitHub CI (.github/workflows/ci.yml) on every push to main.
+# Related tests: test classes named after a changed class, plus test files that mention it.
+# Activate once per clone: git config core.hooksPath .githooks
+# Try without committing: HOOK_FILES="Jellyfin.Plugin.LocalMovieSets/Plugin.cs" sh .githooks/pre-commit
+# Never bypass with --no-verify (AGENTS.md section 3).
+
+fail() { echo "pre-commit: $1 - commit aborted." >&2; exit 1; }
+staged() {
+  if [ -n "${HOOK_FILES:-}" ]; then printf '%s\n' $HOOK_FILES
+  else git diff --cached --name-only --diff-filter=ACMR; fi
+}
+SLN=Jellyfin.Plugin.LocalMovieSets.sln
+TESTS=Jellyfin.Plugin.LocalMovieSets.Tests
+
+files=$(staged)
+echo "$files" | grep -qE '\.(cs|csproj|sln|props|targets)$' || { echo "pre-commit: no C# changes, nothing to check."; exit 0; }
+command -v dotnet >/dev/null 2>&1 || fail "dotnet not found in PATH"
+
+echo "pre-commit: dotnet build $SLN -c Release"
+dotnet build "$SLN" -c Release --nologo -v q || fail "build"
+
+# Project files changed: every test is affected.
+if echo "$files" | grep -qE '\.(csproj|sln|props|targets)$'; then
+  echo "pre-commit: project files changed: all tests"
+  dotnet test "$SLN" -c Release --no-build --nologo || fail "tests"
+  exit 0
+fi
+
+classes=""
+for f in $(echo "$files" | grep -E '\.cs$'); do
+  name=$(basename "$f" .cs)
+  case "$f" in
+    "$TESTS"/*) classes="$classes $name" ;;
+    *) for t in $(grep -lw "$name" "$TESTS"/*.cs 2>/dev/null); do classes="$classes $(basename "$t" .cs)"; done ;;
+  esac
+done
+classes=$(printf '%s\n' $classes | sort -u)
+if [ -z "$classes" ]; then echo "pre-commit: no related tests found (build passed)."; exit 0; fi
+
+filter=""
+for c in $classes; do filter="${filter:+$filter|}FullyQualifiedName~.$c"; done
+echo "pre-commit: dotnet test --filter $filter"
+dotnet test "$SLN" -c Release --no-build --nologo --filter "$filter" || fail "tests"
+echo "pre-commit: all checks passed."
