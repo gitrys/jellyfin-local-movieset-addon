@@ -3,6 +3,15 @@
 All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+### Changed
+- **Daily sync at a fixed time.** The scheduled task now runs at 04:00 server time by default instead of every 24 hours. Jellyfin counts the interval from one minute after the last start, so the run moved by a minute every day and started over with every server restart. If you changed the task's triggers in the dashboard, your setting stays.
+- **Fewer activity log entries.** A sync that changed nothing and found no problem no longer adds an entry. Force Rebuild still always reports its result.
+- **Problems are visible in the activity log.** Unreadable movie NFOs and missing movie files are now reported there as a warning. Entries with warnings are titled "Completed with Warnings" instead of "Succeeded".
+
+### Fixed
+- **Failed collections are reported.** When a single collection could not be created, updated or deleted, the sync still reported plain success and only the server log showed the error. The activity log and the sync log now show it.
+
 ## [1.0.39.0] - 2026-12-10
 ### Fixed
 - **Sync history is read once at startup.** It was loaded twice (when the plugin service was created and again when it started), which logged "restored sync history" twice; the first read could also fall back to a folder in the user's home directory if the plugin was not loaded yet.

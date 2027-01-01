@@ -798,7 +798,7 @@
                                 The Movie Set Data Folder adds text, artwork and theme media. A set folder without a matching movie creates nothing.
                             </p>
                             <ul>
-                                <li><strong>When:</strong> about 30 seconds after movies are added, changed or removed (setting <em>Automatically sync after library scans and updates</em>), every 24 hours as the scheduled task <em>Sync Local Movie Sets</em>, and with <strong>Sync Now</strong>. Movies added or removed while a sync runs trigger another sync right after it.</li>
+                                <li><strong>When:</strong> about 30 seconds after movies are added, changed or removed (setting <em>Automatically sync after library scans and updates</em>), daily at 04:00 server time as the scheduled task <em>Sync Local Movie Sets</em>, and with <strong>Sync Now</strong>. Movies added or removed while a sync runs trigger another sync right after it.</li>
                                 <li><strong>Minimum Movies per Collection:</strong> a new collection is only created when at least this many movies share the set name (default 1). Existing collections below the minimum stay and are still updated.</li>
                                 <li><strong>Plugin collections:</strong> every collection the plugin manages carries the external ID <em>Local Movie Sets</em> (visible in Edit Metadata). A collection whose name matches a set is adopted and gets this ID. Only collections with this ID are ever deleted by the plugin.</li>
                                 <li><strong>Changed movie NFOs:</strong> when a set member's NFO is newer than Jellyfin's stored item, the sync asks Jellyfin to re-read it (no online lookups, movie images are kept).</li>
@@ -1625,7 +1625,7 @@
                                 btnSync.innerHTML = origHtml;
                             }, 3000);
                         }
-                        showStatus('Collection sync started in background! Check Dashboard activity feed.', false);
+                        showStatus('Collection sync started in background! The Dashboard activity log shows an entry if something changed or went wrong.', false);
                     }).catch(function () {
                         if (btnSync) {
                             btnSync.disabled = false;

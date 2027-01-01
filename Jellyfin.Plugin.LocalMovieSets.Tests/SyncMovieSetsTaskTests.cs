@@ -2,10 +2,13 @@ using System;
 using System.Threading;
 using Jellyfin.Plugin.LocalMovieSets.ScheduledTasks;
 using Jellyfin.Plugin.LocalMovieSets.Services;
+using MediaBrowser.Model.Tasks;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace Jellyfin.Plugin.LocalMovieSets.Tests;
 
+[Collection(PluginStateCollection.Name)]
 public class SyncMovieSetsTaskTests
 {
     private static SyncStatusInfo Run(string outcome, string? error = null)
@@ -66,5 +69,17 @@ public class SyncMovieSetsTaskTests
     public void NotStarted_WithoutCancellation_DoesNotThrow()
     {
         SyncMovieSetsTask.ThrowIfUnsuccessful(null, CancellationToken.None);
+    }
+
+    [Fact]
+    public void DefaultTrigger_IsDailyAtFourOClock()
+    {
+        using var harness = new SyncTestHarness();
+        var task = new SyncMovieSetsTask(harness.Manager, NullLogger<SyncMovieSetsTask>.Instance);
+
+        var trigger = Assert.Single(task.GetDefaultTriggers());
+
+        Assert.Equal(TaskTriggerInfoType.DailyTrigger, trigger.Type);
+        Assert.Equal(TimeSpan.FromHours(4).Ticks, trigger.TimeOfDayTicks);
     }
 }

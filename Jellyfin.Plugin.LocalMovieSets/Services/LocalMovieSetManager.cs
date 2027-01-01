@@ -465,7 +465,11 @@ public class LocalMovieSetManager : IHostedService, IDisposable
                     // minimum, so they don't freeze in a stale state.
                     var updated = await UpdateExistingCollectionAsync(existingBoxSet, movies, setName, config, cancellationToken)
                         .ConfigureAwait(false);
-                    if (updated)
+                    if (updated is null)
+                    {
+                        RecordCollectionFailure(stats, "update", setName);
+                    }
+                    else if (updated.Value)
                     {
                         stats.CollectionsUpdated++;
                         LogMessage(LogLevel.Information, $"Updated BoxSet '{setName}' ({movies.Count} movies).");
@@ -489,6 +493,10 @@ public class LocalMovieSetManager : IHostedService, IDisposable
                     {
                         stats.CollectionsCreated++;
                         LogMessage(LogLevel.Information, $"Created BoxSet '{setName}' ({movies.Count} movies).");
+                    }
+                    else
+                    {
+                        RecordCollectionFailure(stats, "create", setName);
                     }
                 }
 
@@ -523,7 +531,9 @@ public class LocalMovieSetManager : IHostedService, IDisposable
 
             stats.LastRunOutcome = SyncOutcomes.Success;
             progress?.Report(100);
-            LogMessage(LogLevel.Information, $"Sync completed successfully (Created: {stats.CollectionsCreated}, Updated: {stats.CollectionsUpdated}, Deleted: {stats.CollectionsDeleted}).");
+            LogMessage(
+                stats.CollectionFailures > 0 ? LogLevel.Warning : LogLevel.Information,
+                $"Sync completed {(stats.CollectionFailures > 0 ? $"with {stats.CollectionFailures} failed collection(s)" : "successfully")} (Created: {stats.CollectionsCreated}, Updated: {stats.CollectionsUpdated}, Deleted: {stats.CollectionsDeleted}).");
         }
         catch (OperationCanceledException)
         {
@@ -546,6 +556,16 @@ public class LocalMovieSetManager : IHostedService, IDisposable
     }
 
     /// <summary>
+    /// Counts a collection that could not be created, updated or deleted and names it in the
+    /// sync log. The sync continues with the other collections; the exception is in the server log.
+    /// </summary>
+    private void RecordCollectionFailure(SyncStatusInfo stats, string action, string setName)
+    {
+        stats.CollectionFailures++;
+        LogMessage(LogLevel.Warning, $"Could not {action} collection '{setName}'. See the server log for the error.");
+    }
+
+    /// <summary>
     /// Marks a run as finished and records it in the sync history and the activity log.
     /// </summary>
     private void CompleteRun(SyncStatusInfo stats)
@@ -556,7 +576,8 @@ public class LocalMovieSetManager : IHostedService, IDisposable
     }
 
     /// <summary>
-    /// Logs sync completion or failures to the Jellyfin Server Activity Log feed if <see cref="IActivityManager"/> is available.
+    /// Logs sync changes and problems to the Jellyfin Server Activity Log feed if <see cref="IActivityManager"/> is available.
+    /// A successful sync that changed nothing and found no problem creates no entry; a Force Rebuild always does.
     /// </summary>
     internal async Task LogServerActivityAsync(SyncStatusInfo stats)
     {
@@ -610,6 +631,30 @@ public class LocalMovieSetManager : IHostedService, IDisposable
                         overview += " The Movie Set Data Folder was not reachable; set metadata and artwork were left unchanged.";
                         severity = LogLevel.Warning;
                     }
+                    if (stats.CollectionFailures > 0)
+                    {
+                        overview += $" {stats.CollectionFailures} collection(s) could not be created, updated or deleted; see the server log.";
+                        severity = LogLevel.Warning;
+                    }
+                    if (stats.NfoParseErrors > 0)
+                    {
+                        overview += $" {stats.NfoParseErrors} movie NFO(s) could not be read.";
+                        severity = LogLevel.Warning;
+                    }
+                    if (stats.MissingMovieFiles > 0)
+                    {
+                        overview += $" {stats.MissingMovieFiles} movie file(s) were not found.";
+                        severity = LogLevel.Warning;
+                    }
+
+                    if (severity == LogLevel.Warning)
+                    {
+                        name = $"Local Movie Sets {label} Completed with Warnings";
+                    }
+                    else if (!isRebuild && !HasChanges(stats))
+                    {
+                        return;
+                    }
                     break;
 
                 case SyncOutcomes.MountGuardAborted:
@@ -660,6 +705,13 @@ public class LocalMovieSetManager : IHostedService, IDisposable
             _logger.LogWarning(ex, "Failed to create activity log entry");
         }
     }
+
+    /// <summary>Returns whether a sync created, updated or deleted a collection, or brought in changed movie NFOs.</summary>
+    private static bool HasChanges(SyncStatusInfo stats)
+        => stats.CollectionsCreated > 0
+            || stats.CollectionsUpdated > 0
+            || stats.CollectionsDeleted > 0
+            || stats.MoviesUpdatedFromNfo > 0;
 
     /// <summary>
     /// Computes interesting highlights and metrics across discovered movie set groups.
@@ -1642,6 +1694,11 @@ public class LocalMovieSetManager : IHostedService, IDisposable
 
             return true;
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // A cancelled sync is not a failed collection.
+            throw;
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to create collection '{SetName}'", setName);
@@ -1649,7 +1706,11 @@ public class LocalMovieSetManager : IHostedService, IDisposable
         }
     }
 
-    private async Task<bool> UpdateExistingCollectionAsync(
+    /// <summary>
+    /// Brings an existing collection's members in line with its set and queues its refresh.
+    /// </summary>
+    /// <returns><c>true</c> when members changed, <c>false</c> when nothing changed, <c>null</c> when it failed.</returns>
+    private async Task<bool?> UpdateExistingCollectionAsync(
         BoxSet boxSet,
         List<Movie> movies,
         string setName,
@@ -1725,10 +1786,15 @@ public class LocalMovieSetManager : IHostedService, IDisposable
 
             return newMovieIds.Length > 0 || movieIdsToRemove.Length > 0;
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // A cancelled sync is not a failed collection.
+            throw;
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to update collection '{SetName}'", setName);
-            return false;
+            return null;
         }
     }
 
@@ -1851,6 +1917,7 @@ public class LocalMovieSetManager : IHostedService, IDisposable
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to delete orphaned collection '{SetName}'", boxSet.Name);
+                RecordCollectionFailure(stats, "delete orphaned", boxSet.Name);
             }
         }
 

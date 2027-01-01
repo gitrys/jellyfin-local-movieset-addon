@@ -121,3 +121,13 @@ Affected flows (collection folders are under `/var/lib/jellyfin/data/collections
 3. Remove `theme.mp4` from the set folder, **Sync Now**. Expected: the `backdrops` folder is gone from the collection folder.
 4. Remove `theme.mp3` from a set folder (e.g. James Bond), **Sync Now**. Expected: `theme.mp3` is gone from the collection folder. Put it back, sync: it is copied again.
 5. Set the Movie Set Data Folder to a missing path, **Sync Now**: all theme copies stay. Restore the path.
+
+## 2027-01-02 – Daily sync time and quieter activity log
+
+Feature: daily trigger at 04:00 instead of a 24-hour interval; activity log entries only for changes or problems; failed collections are reported.
+
+Affected flows:
+
+1. Update an installation whose triggers were never edited → Dashboard → Scheduled Tasks → *Sync Local Movie Sets* shows a daily trigger at 04:00. An installation with edited triggers keeps them.
+2. **Sync Now** with nothing changed → no new activity log entry; Scheduled Tasks shows the new last run.
+3. Break one set member's NFO, **Sync Now** → entry "Local Movie Sets Sync Completed with Warnings" naming 1 unreadable movie NFO.

@@ -45,15 +45,20 @@ public class SyncMovieSetsTask : IScheduledTask
     public string Category => "Local Movie Sets";
 
     /// <inheritdoc />
-    /// <returns>A single interval trigger that fires every 24 hours.</returns>
+    /// <remarks>
+    /// A fixed time of day instead of a 24-hour interval: Jellyfin counts an interval from
+    /// "now + 1 minute", so the run moved by a minute every day and by up to a day with
+    /// every server restart. Installations whose triggers were edited in the dashboard keep them.
+    /// </remarks>
+    /// <returns>A single daily trigger at 04:00 server time.</returns>
     public IEnumerable<TaskTriggerInfo> GetDefaultTriggers()
     {
         return
         [
             new TaskTriggerInfo
             {
-                Type = TaskTriggerInfoType.IntervalTrigger,
-                IntervalTicks = TimeSpan.FromHours(24).Ticks
+                Type = TaskTriggerInfoType.DailyTrigger,
+                TimeOfDayTicks = TimeSpan.FromHours(4).Ticks
             }
         ];
     }

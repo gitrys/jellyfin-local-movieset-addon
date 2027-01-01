@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Data.Queries;
@@ -148,5 +149,68 @@ public class ActivityLogTests
         // Act & Assert
         var ex = await Record.ExceptionAsync(() => manager.LogServerActivityAsync(snapshot));
         Assert.Null(ex);
+    }
+
+    [Fact]
+    public async Task UnchangedSync_CreatesNoEntry()
+    {
+        using var harness = new SyncTestHarness();
+        var a = harness.AddMovie("Alien", "Alien Collection");
+        var b = harness.AddMovie("Aliens", "Alien Collection");
+        harness.AddBoxSet("Alien Collection", owned: true, a, b);
+
+        var status = await harness.Manager.ScanAndSyncAsync(CancellationToken.None);
+
+        Assert.Equal(SyncOutcomes.Success, status!.LastRunOutcome);
+        Assert.Empty(harness.Activity.CreatedEntries);
+    }
+
+    [Fact]
+    public async Task RereadNfosWithoutChanges_CreateNoEntry_WithChangesDo()
+    {
+        using var harness = new SyncTestHarness();
+
+        await harness.Manager.LogServerActivityAsync(
+            new SyncStatusInfo { LastRunOutcome = SyncOutcomes.Success, MoviesRefreshedFromNfo = 1 });
+        Assert.Empty(harness.Activity.CreatedEntries);
+
+        await harness.Manager.LogServerActivityAsync(
+            new SyncStatusInfo { LastRunOutcome = SyncOutcomes.Success, MoviesRefreshedFromNfo = 1, MoviesUpdatedFromNfo = 1 });
+        Assert.Equal("Local Movie Sets Sync Succeeded", Assert.Single(harness.Activity.CreatedEntries).Name);
+    }
+
+    [Fact]
+    public async Task UnchangedForceRebuild_StillCreatesEntry()
+    {
+        using var harness = new SyncTestHarness();
+
+        await harness.Manager.LogServerActivityAsync(
+            new SyncStatusInfo { LastRunOutcome = SyncOutcomes.Success, RunKind = SyncRunKinds.ForceRebuild });
+
+        Assert.Equal("Local Movie Sets Force Rebuild Succeeded", Assert.Single(harness.Activity.CreatedEntries).Name);
+    }
+
+    public static TheoryData<SyncStatusInfo, string> Problems => new()
+    {
+        { new SyncStatusInfo { NfoParseErrors = 1 }, "1 movie NFO(s) could not be read" },
+        { new SyncStatusInfo { MissingMovieFiles = 2 }, "2 movie file(s) were not found" },
+        { new SyncStatusInfo { CollectionFailures = 3 }, "3 collection(s) could not be created, updated or deleted" },
+        { new SyncStatusInfo { SetDataFolderUnavailable = true }, "was not reachable" },
+        { new SyncStatusInfo { OrphanDeletionBlocked = true }, "Orphan cleanup was skipped" }
+    };
+
+    [Theory]
+    [MemberData(nameof(Problems))]
+    public async Task ProblemWithoutChanges_CreatesWarning(SyncStatusInfo status, string expected)
+    {
+        using var harness = new SyncTestHarness();
+        status.LastRunOutcome = SyncOutcomes.Success;
+
+        await harness.Manager.LogServerActivityAsync(status);
+
+        var entry = Assert.Single(harness.Activity.CreatedEntries);
+        Assert.Equal("Local Movie Sets Sync Completed with Warnings", entry.Name);
+        Assert.Equal(LogLevel.Warning, entry.LogSeverity);
+        Assert.Contains(expected, entry.Overview);
     }
 }

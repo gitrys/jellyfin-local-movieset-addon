@@ -138,4 +138,79 @@ public sealed class SyncOrchestrationTests : IDisposable
         Assert.True(status.SetDataFolderUnavailable);
         Assert.Equal([b.Id], Assert.Single(_h.Added).Movies);
     }
+
+    [Fact]
+    public async Task FailedCreate_IsCounted_AndOtherSetsStillSync()
+    {
+        _h.AddMovie("Alien", "Alien Collection");
+        _h.AddMovie("Aliens", "Alien Collection");
+        _h.AddMovie("Rocky", "Rocky Collection");
+        _h.AddMovie("Rocky II", "Rocky Collection");
+        var failed = false;
+        _h.DuringSync = () =>
+        {
+            if (!failed)
+            {
+                failed = true;
+                throw new InvalidOperationException("boom");
+            }
+        };
+
+        var status = await SyncAsync();
+
+        Assert.Equal(SyncOutcomes.Success, status.LastRunOutcome);
+        Assert.Equal(1, status.CollectionFailures);
+        Assert.Equal(1, status.CollectionsCreated);
+        Assert.Equal("Local Movie Sets Sync Completed with Warnings", Assert.Single(_h.Activity.CreatedEntries).Name);
+        Assert.Contains(_h.Manager.GetStatusSnapshot().RecentLogs, l => l.Contains("Could not create collection", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task FailedUpdate_IsCounted()
+    {
+        var a = _h.AddMovie("Alien", "Alien Collection");
+        _h.AddMovie("Aliens", "Alien Collection");
+        _h.AddBoxSet("Alien Collection", owned: true, a);
+        _h.Collections.AddToCollectionAsync(Arg.Any<Guid>(), Arg.Any<System.Collections.Generic.IEnumerable<Guid>>())
+            .Returns(Task.FromException(new InvalidOperationException("boom")));
+
+        var status = await SyncAsync();
+
+        Assert.Equal(1, status.CollectionFailures);
+        Assert.Equal(0, status.CollectionsUpdated);
+    }
+
+    [Fact]
+    public async Task FailedOrphanDeletion_IsCounted()
+    {
+        _h.Config.DeleteOrphanedSets = true;
+        _h.Config.MaxOrphanDeletionPercent = 0;
+        _h.AddBoxSet("Old Collection", owned: true);
+        _h.FailDeleteFor.Add("Old Collection");
+
+        var status = await SyncAsync();
+
+        Assert.Equal(1, status.CollectionFailures);
+        Assert.Equal(0, status.CollectionsDeleted);
+    }
+
+    [Fact]
+    public async Task CancelDuringUpdate_IsCancelled_NotAFailedCollection()
+    {
+        var a = _h.AddMovie("Alien", "Alien Collection");
+        _h.AddMovie("Aliens", "Alien Collection");
+        _h.AddBoxSet("Alien Collection", owned: true, a);
+        using var cts = new CancellationTokenSource();
+        _h.Collections.AddToCollectionAsync(Arg.Any<Guid>(), Arg.Any<System.Collections.Generic.IEnumerable<Guid>>())
+            .Returns(_ =>
+            {
+                cts.Cancel();
+                return Task.FromCanceled(cts.Token);
+            });
+
+        var status = await _h.Manager.ScanAndSyncAsync(cts.Token);
+
+        Assert.Equal(SyncOutcomes.Cancelled, status!.LastRunOutcome);
+        Assert.Equal(0, status.CollectionFailures);
+    }
 }

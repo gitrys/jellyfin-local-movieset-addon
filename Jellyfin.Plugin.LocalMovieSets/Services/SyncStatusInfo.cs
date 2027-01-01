@@ -88,6 +88,9 @@ public class SyncStatusInfo
     /// <summary>Gets or sets the number of orphaned collections deleted.</summary>
     public int CollectionsDeleted { get; set; }
 
+    /// <summary>Gets or sets the number of collections that could not be created, updated or deleted.</summary>
+    public int CollectionFailures { get; set; }
+
     /// <summary>Gets or sets the number of NFO files that could not be parsed.</summary>
     public int NfoParseErrors { get; set; }
 

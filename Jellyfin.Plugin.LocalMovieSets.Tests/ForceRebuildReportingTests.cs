@@ -54,7 +54,7 @@ public sealed class ForceRebuildReportingTests : IDisposable
         });
 
         var entry = Assert.Single(activity.CreatedEntries);
-        Assert.Equal("Local Movie Sets Force Rebuild (all collections) Succeeded", entry.Name);
+        Assert.Equal("Local Movie Sets Force Rebuild (all collections) Completed with Warnings", entry.Name);
         Assert.Equal(LogLevel.Warning, entry.LogSeverity);
         Assert.Contains("Deleted 10 collection(s)", entry.Overview);
         Assert.Contains("2 collection(s) could not be deleted", entry.Overview);

@@ -129,7 +129,7 @@ The **Setup Guide** tab in the plugin contains the same steps and the details be
 ## How It Works
 
 - **Membership** comes only from the `<set>` tag in each movie NFO (`<set><name>Alien Collection</name></set>`), across all libraries. The collection name is the set name. A set folder without a matching movie creates nothing.
-- **When a sync runs:** about 30 seconds after movies are added, changed or removed (if *Automatically sync after library scans and updates* is on), every 24 hours as the scheduled task *Sync Local Movie Sets*, and with **Sync Now**. Movies added or removed while a sync runs trigger another sync right after it.
+- **When a sync runs:** about 30 seconds after movies are added, changed or removed (if *Automatically sync after library scans and updates* is on), daily at 04:00 server time as the scheduled task *Sync Local Movie Sets* (change the time under **Dashboard → Scheduled Tasks**), and with **Sync Now**. Movies added or removed while a sync runs trigger another sync right after it.
 - **Plugin collections:** every collection the plugin manages carries the external ID *Local Movie Sets* (visible in Edit Metadata). A collection whose name matches a set is adopted and gets this ID. Orphan deletion and Force Rebuild only ever delete collections with this ID; set artwork and metadata are only applied to managed collections.
 - **Minimum Movies per Collection:** a new collection is only created when at least this many movies share the set name. Existing collections below the minimum stay and are still updated.
 - **Changed movie NFOs:** when a set member's NFO is newer than Jellyfin's stored item, the sync asks Jellyfin to re-read it (no online lookups; movie images are kept).
@@ -234,7 +234,7 @@ Settings save automatically after a short pause; **Save Settings** saves immedia
 | **Force Rebuild** | Deletes and recreates the plugin's collections. |
 | **Delete ALL Collections & Rebuild** | Deletes every collection in Jellyfin, then rebuilds from the NFOs. |
 
-Sync results and warnings also appear in Jellyfin's activity log (**Dashboard → Activity**).
+Jellyfin's activity log (**Dashboard → Activity**) gets an entry when a sync changed collection members, re-read changed movie NFOs, or ran into a problem (aborted or failed sync, failed collections, unreadable movie NFOs, missing movie files, unreachable set folder, skipped orphan cleanup), and after every Force Rebuild. A sync without changes or problems adds no entry; **Dashboard → Scheduled Tasks** shows when it last ran.
 
 ---
 
