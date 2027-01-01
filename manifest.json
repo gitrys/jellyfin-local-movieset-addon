@@ -9,6 +9,14 @@
     "overview": "A Jellyfin plugin that creates and manages movie collections (box sets) from local metadata only \u2014 no TMDB or external API calls. Data is read from movie .nfo files and optionally a dedicated Movie Set Data Folder (such as tinyMediaManager or MediaElch).",
     "versions": [
       {
+        "version": "1.0.40.0",
+        "changelog": "### Changed\n- **Daily sync at a fixed time.** The scheduled task now runs at 04:00 server time by default instead of every 24 hours. Jellyfin counts the interval from one minute after the last start, so the run moved by a minute every day and started over with every server restart. If you changed the task's triggers in the dashboard, your setting stays.\n- **Fewer activity log entries.** A sync that changed nothing and found no problem no longer adds an entry. Force Rebuild still always reports its result.\n- **Activity log titles say what changed**, for example \"Local Movie Sets Sync: 2 created, 1 updated\" instead of \"Local Movie Sets Sync Succeeded\".\n- **Problems are visible in the activity log.** Unreadable movie NFOs and missing movie files are now reported there as a warning. Entries with warnings are titled \"Completed with Warnings\" instead of \"Succeeded\".\n\n### Fixed\n- **Failed collections are reported.** When a single collection could not be created, updated or deleted, the sync still reported plain success and only the server log showed the error. The activity log and the sync log now show it.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/gitrys/jellyfin-local-movieset-addon/releases/download/v1.0.40.0/Jellyfin.Plugin.LocalMovieSets_1.0.40.0.zip",
+        "checksum": "3218d4108e8a9be967c027a629f19f6a",
+        "timestamp": "2027-01-01T23:24:24Z"
+      },
+      {
         "version": "1.0.39.0",
         "changelog": "### Fixed\n- **Sync history is read once at startup.** It was loaded twice (when the plugin service was created and again when it started), which logged \"restored sync history\" twice; the first read could also fall back to a folder in the user's home directory if the plugin was not loaded yet.",
         "targetAbi": "12.0.0.0",
