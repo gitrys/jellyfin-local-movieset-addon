@@ -647,11 +647,21 @@ public class LocalMovieSetManager : IHostedService, IDisposable
                         severity = LogLevel.Warning;
                     }
 
+                    // The dashboard shows only the title, so it names what changed.
+                    var changes = SummarizeChanges(stats);
                     if (severity == LogLevel.Warning)
                     {
                         name = $"Local Movie Sets {label} Completed with Warnings";
+                        if (changes.Length > 0)
+                        {
+                            name += $": {changes}";
+                        }
                     }
-                    else if (!isRebuild && !HasChanges(stats))
+                    else if (changes.Length > 0)
+                    {
+                        name = $"Local Movie Sets {label}: {changes}";
+                    }
+                    else if (!isRebuild)
                     {
                         return;
                     }
@@ -706,12 +716,36 @@ public class LocalMovieSetManager : IHostedService, IDisposable
         }
     }
 
-    /// <summary>Returns whether a sync created, updated or deleted a collection, or brought in changed movie NFOs.</summary>
-    private static bool HasChanges(SyncStatusInfo stats)
-        => stats.CollectionsCreated > 0
-            || stats.CollectionsUpdated > 0
-            || stats.CollectionsDeleted > 0
-            || stats.MoviesUpdatedFromNfo > 0;
+    /// <summary>
+    /// Lists what a run changed for the activity log title, e.g. "2 created, 1 updated".
+    /// The first three numbers are collections; empty when nothing changed.
+    /// </summary>
+    private static string SummarizeChanges(SyncStatusInfo stats)
+    {
+        var deleted = stats.RebuildDeleted + stats.CollectionsDeleted;
+        var parts = new List<string>();
+        if (stats.CollectionsCreated > 0)
+        {
+            parts.Add($"{stats.CollectionsCreated} created");
+        }
+
+        if (stats.CollectionsUpdated > 0)
+        {
+            parts.Add($"{stats.CollectionsUpdated} updated");
+        }
+
+        if (deleted > 0)
+        {
+            parts.Add($"{deleted} deleted");
+        }
+
+        if (stats.MoviesUpdatedFromNfo > 0)
+        {
+            parts.Add($"{stats.MoviesUpdatedFromNfo} {(stats.MoviesUpdatedFromNfo == 1 ? "movie" : "movies")} changed");
+        }
+
+        return string.Join(", ", parts);
+    }
 
     /// <summary>
     /// Computes interesting highlights and metrics across discovered movie set groups.

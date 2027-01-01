@@ -75,7 +75,7 @@ public class ActivityLogTests
         // Assert
         Assert.Single(testActivityMgr.CreatedEntries);
         var entry = testActivityMgr.CreatedEntries[0];
-        Assert.Equal("Local Movie Sets Sync Succeeded", entry.Name);
+        Assert.Equal("Local Movie Sets Sync: 2 created, 5 updated, 1 deleted", entry.Name);
         Assert.Equal("LocalMovieSets", entry.Type);
         Assert.Equal(LogLevel.Information, entry.LogSeverity);
         Assert.Contains("Synced 42 collections (+2 / ~5 / -1) from 150 movies", entry.Overview);
@@ -176,7 +176,7 @@ public class ActivityLogTests
 
         await harness.Manager.LogServerActivityAsync(
             new SyncStatusInfo { LastRunOutcome = SyncOutcomes.Success, MoviesRefreshedFromNfo = 1, MoviesUpdatedFromNfo = 1 });
-        Assert.Equal("Local Movie Sets Sync Succeeded", Assert.Single(harness.Activity.CreatedEntries).Name);
+        Assert.Equal("Local Movie Sets Sync: 1 movie changed", Assert.Single(harness.Activity.CreatedEntries).Name);
     }
 
     [Fact]

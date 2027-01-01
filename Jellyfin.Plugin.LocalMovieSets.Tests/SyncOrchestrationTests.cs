@@ -161,7 +161,7 @@ public sealed class SyncOrchestrationTests : IDisposable
         Assert.Equal(SyncOutcomes.Success, status.LastRunOutcome);
         Assert.Equal(1, status.CollectionFailures);
         Assert.Equal(1, status.CollectionsCreated);
-        Assert.Equal("Local Movie Sets Sync Completed with Warnings", Assert.Single(_h.Activity.CreatedEntries).Name);
+        Assert.Equal("Local Movie Sets Sync Completed with Warnings: 1 created", Assert.Single(_h.Activity.CreatedEntries).Name);
         Assert.Contains(_h.Manager.GetStatusSnapshot().RecentLogs, l => l.Contains("Could not create collection", StringComparison.Ordinal));
     }
 

@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 - **Daily sync at a fixed time.** The scheduled task now runs at 04:00 server time by default instead of every 24 hours. Jellyfin counts the interval from one minute after the last start, so the run moved by a minute every day and started over with every server restart. If you changed the task's triggers in the dashboard, your setting stays.
 - **Fewer activity log entries.** A sync that changed nothing and found no problem no longer adds an entry. Force Rebuild still always reports its result.
+- **Activity log titles say what changed**, for example "Local Movie Sets Sync: 2 created, 1 updated" instead of "Local Movie Sets Sync Succeeded".
 - **Problems are visible in the activity log.** Unreadable movie NFOs and missing movie files are now reported there as a warning. Entries with warnings are titled "Completed with Warnings" instead of "Succeeded".
 
 ### Fixed

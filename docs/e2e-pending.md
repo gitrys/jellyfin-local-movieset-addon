@@ -131,3 +131,4 @@ Affected flows:
 1. Update an installation whose triggers were never edited → Dashboard → Scheduled Tasks → *Sync Local Movie Sets* shows a daily trigger at 04:00. An installation with edited triggers keeps them.
 2. **Sync Now** with nothing changed → no new activity log entry; Scheduled Tasks shows the new last run.
 3. Break one set member's NFO, **Sync Now** → entry "Local Movie Sets Sync Completed with Warnings" naming 1 unreadable movie NFO.
+4. Add a movie to an existing set, sync → entry "Local Movie Sets Sync: 1 updated".
