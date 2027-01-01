@@ -3,7 +3,7 @@
 All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [1.0.40.0] - 2027-01-02
 ### Changed
 - **Daily sync at a fixed time.** The scheduled task now runs at 04:00 server time by default instead of every 24 hours. Jellyfin counts the interval from one minute after the last start, so the run moved by a minute every day and started over with every server restart. If you changed the task's triggers in the dashboard, your setting stays.
 - **Fewer activity log entries.** A sync that changed nothing and found no problem no longer adds an entry. Force Rebuild still always reports its result.
